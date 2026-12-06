@@ -4739,5 +4739,57 @@ document.addEventListener('click', function (e) {
   });
 })();
 </script>
+
+<!-- ===== Content protection (deterrent only) ===== -->
+<style id="protect-css">
+  html, body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  input, textarea, [contenteditable="true"] { -webkit-user-select:text; user-select:text; }
+  img, video, a { -webkit-user-drag:none; }
+  #shield { position:fixed; inset:0; z-index:2147483647; background:#142645; color:#fff; display:none; align-items:center; justify-content:center; text-align:center; font:600 16px/1.5 system-ui,sans-serif; padding:24px; }
+  #shield.on { display:flex; }
+  @media print { html, body { display:none !important; } }
+</style>
+<div id="shield">Screenshots and copying are not allowed in this app.</div>
+<script>
+(function(){
+  var shield = document.getElementById('shield');
+  var isField = function(t){ return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable); };
+  var flash = function(ms){ shield.classList.add('on'); setTimeout(function(){ shield.classList.remove('on'); }, ms || 1500); };
+
+  // right-click / long-press menu (kept inside typing fields)
+  document.addEventListener('contextmenu', function(e){ if (!isField(e.target)) e.preventDefault(); });
+  // copy / cut / drag outside fields
+  ['copy','cut','dragstart'].forEach(function(ev){
+    document.addEventListener(ev, function(e){ if (!isField(e.target)) e.preventDefault(); });
+  });
+
+  document.addEventListener('keydown', function(e){
+    var k = (e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
+    // Print Screen: blank the page and wipe the clipboard
+    if (e.key === 'PrintScreen') {
+      flash(2000);
+      try { navigator.clipboard.writeText(''); } catch(_) {}
+      return;
+    }
+    var block =
+      e.key === 'F12' ||
+      (c && e.shiftKey && ['i','j','c','k'].indexOf(k) > -1) ||   // DevTools
+      (c && ['u','s','p'].indexOf(k) > -1) ||                      // view-source, save, print
+      (e.metaKey && e.altKey && ['i','u','j'].indexOf(k) > -1) ||  // Mac DevTools / source
+      (e.metaKey && e.shiftKey && ['3','4','5'].indexOf(k) > -1);  // Mac screenshots
+    if (block) { e.preventDefault(); e.stopPropagation(); if (e.metaKey && e.shiftKey) flash(2000); }
+  }, true);
+  document.addEventListener('keyup', function(e){
+    if (e.key === 'PrintScreen') { try { navigator.clipboard.writeText(''); } catch(_) {} }
+  });
+
+  // hide content while the window is not in focus (many screen-capture tools take focus)
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) shield.classList.add('on'); else shield.classList.remove('on');
+  });
+  window.addEventListener('beforeprint', function(){ shield.classList.add('on'); });
+  window.addEventListener('afterprint', function(){ shield.classList.remove('on'); });
+})();
+</script>
 </body>
 </html>
